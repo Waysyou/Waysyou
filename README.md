@@ -1,8 +1,8 @@
 # Waysyou
 
-Building **local-first AI tools**, **evaluation workbenches**, and **MoonBit utilities** — focused on traceable evidence, minimal dependencies, and practical demos.
+Vibe coding, breaking things, shipping some.
 
-专注**纯本地 AI 工具**、**Agent 评测工作台**与 **MoonBit 实用库** —— 偏好可溯源证据、零冗余依赖和能直接跑起来的原型。
+想到啥写啥，能跑起来就算赢。
 
 ---
 
