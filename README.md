@@ -1,8 +1,7 @@
 # Waysyou
 
-Vibe coding, breaking things, shipping some.
-
-想到啥写啥，能跑起来就算赢。
+软件工程专业在读，专注于 AI 应用开发、智能体工作流与自动化工具。  
+热衷于将实际需求转化为可运行、可验证、可持续维护的软件产品。
 
 ---
 
