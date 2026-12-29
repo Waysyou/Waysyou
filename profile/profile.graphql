@@ -1,0 +1,15 @@
+query($user:String!,$cursor:String) {
+  user(login:$user) {
+    login url
+    repositories(first:100, after:$cursor, ownerAffiliations:[OWNER], privacy:PUBLIC, orderBy:{field:CREATED_AT,direction:DESC}) {
+      totalCount pageInfo { hasNextPage endCursor }
+      nodes {
+        name url isFork isArchived createdAt pushedAt stargazerCount forkCount description
+        primaryLanguage{name}
+        latestRelease { name tagName publishedAt url isPrerelease isDraft }
+      }
+    }
+    pinnedItems(first:6,types:[REPOSITORY]){nodes{ ... on Repository { name url } }}
+    contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays {date contributionCount} } } }
+  }
+}

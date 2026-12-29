@@ -1,0 +1,125 @@
+"""Profile content and paginated public GitHub data. Requires Python 3.10+ and gh."""
+import html
+import json
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DIR = ROOT / "profile"
+ASSETS = ROOT / "assets"
+USER = "Waysyou"
+BASE = f"https://github.com/{USER}"
+QUERY = (DIR / "profile.graphql").read_text(encoding="utf8")
+BIO = (
+    "软件工程专业在读，专注于 AI 应用开发、智能体工作流与自动化工具。",
+    "热衷于将实际需求转化为可运行、可验证、可持续维护的软件产品。",
+)
+PROJECTS = [
+    ("TraceGuard", "flow", "逐步对照两版 Agent 的运行记录，定位首次偏离预期的操作。", "Python", "轨迹评测", "回归测试"),
+    ("moonprose", "type", "检查中文 Markdown 的间距与术语大小写，可只检查 PR 改动行。", "MoonBit", "CLI", "GitHub Actions"),
+    ("tongju", "files", "核对 Word 和 Excel 里的日期、人数与金额，逐项定位原文。", "Python", "文档核对", "本地模型"),
+    ("JDXZX-SimulAgent", "audio", "将中文演讲逐段译成英文，支持语音合成和片段回听。", "Python", "Sherpa-ONNX", "Qwen2.5", "Piper"),
+    ("rider-rest-stop", "route", "对比各个驿站的绕行和停留时间，算出还能剩多少配送时间。", "TypeScript", "React", "高德地图", "OCR"),
+    ("Campus-Reborn", "box", "用 Blender 脚本搭建校园，沿规划路线生成一镜到底的航拍镜头。", "Python", "Blender", "3D 动画"),
+]
+QUICK = [
+    ("TOON 在线转换", "https://waysyou.github.io/toon4/", "code"),
+    ("骑手路线预览", BASE+"/rider-rest-stop/blob/main/docs/overview.png", "map"),
+    ("校园分镜", BASE+"/Campus-Reborn/blob/main/media/contact.jpg", "film")
+]
+PULLS = [
+    ("Minecraft-Desktop-Pet", 14, "新增可选的 74 键立体机械键盘样式", "https://github.com/DLmember/Minecraft-Desktop-Pet/pull/14"),
+    ("privateer-sdk", 415, "校正文档中的 Go 版本要求，与 go.mod 对齐", "https://github.com/privateerproj/privateer-sdk/pull/415")
+]
+BG = "#1c1c1e"
+CARD = "#2c2c2e"
+FG = "#f3f4f5"
+BODY = "#c3c6ca"
+SUB = "#9da2aa"
+MUTED = "#91979e"
+ACC = "#0a84ff"
+ICONS = {
+    "arrow":"M6 18 18 6 M7 6h11v11",
+    "flow":"M6 8v8M18 8v8M6 11c0 4 12-2 12 4 M6 2.3a2.8 2.8 0 1 0 .01 0M6 16a2.8 2.8 0 1 0 .01 0M18 2.3a2.8 2.8 0 1 0 .01 0M18 16a2.8 2.8 0 1 0 .01 0",
+    "type":"M3 5V3.5h13V5M9.5 4v13M6.5 17h6M3 21h14M15 15l3.8 3.8L22 15M18.7 9v9",
+    "files":"M7.5 3h8l4 4v10H7.5zM15 3v5h4M11 11h5M11 14h3M4 7v14h11",
+    "audio":"M2 10v4M6 6v12M10 2v20M14 8v8M18 5v14M22 10v4",
+    "route":"M7 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10M22 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z",
+    "box":"M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4",
+    "repo":"M5 19V4a2 2 0 0 1 2-2h12v16H7a2 2 0 1 0 0 4h12v-4M9 7h6",
+    "star":"m12 2 3.1 6.6 7.2 1-5.2 5.1 1.2 7.1-6.3-3.4-6.3 3.4 1.2-7.1-5.2-5.1 7.2-1Z",
+    "fork":"M6 7v2.5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7M12 11.5V17M6 2a2.5 2.5 0 1 0 .01 0M18 2a2.5 2.5 0 1 0 .01 0M12 17a2.5 2.5 0 1 0 .01 0",
+    "tag":"M3 4v7l10 10 8-8L11 3H4a1 1 0 0 0-1 1zM8 6.8A1.2 1.2 0 1 0 8.01 6.8",
+    "pr":"M6 7v10m0-15a2.5 2.5 0 1 0 .01 0M6 17a2.5 2.5 0 1 0 .01 0M18 17a2.5 2.5 0 1 0 .01 0M18 17v-6a5 5 0 0 0-5-5h-1M15 3l-3 3 3 3",
+    "map":"M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16",
+    "code":"M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18",
+    "film":"M3 5h18v14H3zM10 9l5 3-5 3Z",
+    "tick":"M4 12l5 5L20 6"
+}
+
+def fetch():
+    result = None
+    cursor = None
+    while True:
+        args = ["gh", "api", "graphql", "-F", "query=@-", "-f", f"user={USER}"]
+        if cursor:
+            args.extend(["-f", "cursor="+cursor])
+        raw = subprocess.run(args, input=QUERY.encode(), stdout=subprocess.PIPE, timeout=70, check=True)
+        page = json.loads(raw.stdout)
+        if page.get("errors") or not page.get("data",{}).get("user"):
+            raise RuntimeError("Incomplete data from GitHub")
+        profile = page["data"]["user"]
+        if result is None:
+            result = profile
+        else:
+            result["repositories"]["nodes"].extend(profile["repositories"]["nodes"])
+        paging = profile["repositories"]["pageInfo"]
+        if not paging["hasNextPage"]:
+            break
+        cursor = paging["endCursor"]
+    return result
+
+def collect(user):
+    repos = user["repositories"]["nodes"]
+    if user["login"] != USER or len({r["name"] for r in repos}) != user["repositories"]["totalCount"]:
+        raise ValueError("Wrong account or incomplete repository list")
+    own = [r for r in repos if not r["isFork"] and not r["isArchived"] and r["name"].lower()!=USER.lower()]
+    news = sorted(own,key=lambda r:r["createdAt"],reverse=True)[:3]
+    rel = []
+    for r in own:
+        a = r["latestRelease"]
+        if a and a["publishedAt"] and not a["isDraft"] and not a["isPrerelease"]:
+            rel.append((a["publishedAt"],r["name"],a["tagName"],a["url"]))
+    rel = sorted(rel,reverse=True)[:3]
+    cc = user["contributionsCollection"]["contributionCalendar"]
+    days = [[(d["date"],int(d["contributionCount"])) for d in w["contributionDays"]] for w in cc["weeks"]]
+    if not days or sum(n for w in days for _,n in w)!=cc["totalContributions"]:
+        raise ValueError("Contribution count mismatch")
+    return dict(count=len(repos),stars=sum(r["stargazerCount"] for r in repos),
+                forks=sum(r["forkCount"] for r in repos),weeks=days,
+                total=cc["totalContributions"],today=days[-1][-1][0],
+                new=[(r["name"],r["createdAt"][:10],r["url"]) for r in news],rel=rel)
+
+STYLE = """text{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif;font-kerning:normal}
+.display{font-family:Georgia,'Times New Roman',serif}.num{font-family:'SF Mono','SFMono-Regular',Menlo,'Cascadia Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
+.still{display:none}@media(prefers-reduced-motion:reduce){.still{display:inline}.motion{display:none}}"""
+def esc(v):
+    return html.escape(str(v),quote=True)
+
+def txt(x,y,label,size=16,color=FG,bold=450,mono=False,anchor="start",space=0):
+    cls=' class="num"' if mono else ""
+    return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{bold}" fill="{color}" text-anchor="{anchor}" letter-spacing="{space}"{cls}>{esc(label)}</text>'
+
+def icon(name,x,y,size=20,color=SUB,stroke=1.7):
+    return f'<path d="{ICONS[name]}" transform="translate({x} {y}) scale({size/24:.4f})" fill="none" stroke="{color}" stroke-width="{stroke}" stroke-linejoin="round" stroke-linecap="round"/>'
+
+def rect(x,y,w,h,color= CARD,r=10):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{color}"/>'
+
+def clip(s,n):
+    s="".join(c for c in s if c.isprintable())
+    return s if len(s)<=n else s[:n-1]+"…"
+
+def heat_color(n):
+    if n<=0: return "#3a3a3c"
+    return ("#234f78","#1665b1","#0a84ff","#55acff")[int(n>=3)+int(n>=8)+int(n>=20)]

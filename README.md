@@ -1,30 +1,41 @@
-# Waysyou
+<!-- waysyou:begin -->
+<p align="center"><picture><source media="(max-width: 600px)" srcset="./assets/overview-mobile.svg"><img src="./assets/overview.svg" width="100%" alt="Waysyou · 软件工程专业在读，专注于 AI 应用开发、智能体工作流与自动化工具。 热衷于将实际需求转化为可运行、可验证、可持续维护的软件产品。 过去一年贡献 216 次，公开仓库 14 个，Stars 2，Forks 1。"></picture></p>
 
-软件工程专业在读，专注于 AI 应用开发、智能体工作流与自动化工具。  
-热衷于将实际需求转化为可运行、可验证、可持续维护的软件产品。
+[TOON 在线转换](https://waysyou.github.io/toon4/) · [骑手路线预览](https://github.com/Waysyou/rider-rest-stop/blob/main/docs/overview.png) · [校园分镜](https://github.com/Waysyou/Campus-Reborn/blob/main/media/contact.jpg)
 
-[在线试用 TOON 编解码器](https://waysyou.github.io/toon4/) · [看骑手驿站规划界面](https://github.com/Waysyou/rider-rest-stop/blob/main/docs/overview.png) · [看 Blender 校园分镜](https://github.com/Waysyou/Campus-Reborn/blob/main/media/contact.jpg)
+### 精选项目
 
-### 我在解决的问题
+<p align="center"><a href="https://github.com/Waysyou/TraceGuard"><picture><source media="(max-width: 650px)" srcset="./assets/project-traceguard-sm.svg"><img src="./assets/project-traceguard.svg" width="49%" alt="TraceGuard · 逐步对照两版 Agent 的运行记录，定位首次偏离预期的操作。 Python / 轨迹评测 / 回归测试"></picture></a> <a href="https://github.com/Waysyou/moonprose"><picture><source media="(max-width: 650px)" srcset="./assets/project-moonprose-sm.svg"><img src="./assets/project-moonprose.svg" width="49%" alt="moonprose · 检查中文 Markdown 的间距与术语大小写，可只检查 PR 改动行。 MoonBit / CLI / GitHub Actions"></picture></a></p>
 
-- **[TraceGuard · 票迹](https://github.com/Waysyou/TraceGuard)**　发票开出来了，但用户确认过吗？对比两版 Agent 的运行记录，找到跳过确认的那一步。[开票示例](https://github.com/Waysyou/TraceGuard/blob/main/examples/invoice_demo.py)
-- **[moonprose](https://github.com/Waysyou/moonprose)**　只检查 PR 改动的中文 Markdown 行。把「用github发布3份文档」改成「用 GitHub 发布 3 份文档」，保留行内代码。[验证记录](https://github.com/Waysyou/moonprose/blob/main/docs/validation.md)
-- **[tongju · 同据](https://github.com/Waysyou/tongju)**　方案写 5000 元，预算表却写 6000 元。用它在本地比对 Word 和 Excel，定位两处原文。[样例材料](https://github.com/Waysyou/tongju/tree/main/examples)
+<p align="center"><a href="https://github.com/Waysyou/tongju"><picture><source media="(max-width: 650px)" srcset="./assets/project-tongju-sm.svg"><img src="./assets/project-tongju.svg" width="49%" alt="tongju · 核对 Word 和 Excel 里的日期、人数与金额，逐项定位原文。 Python / 文档核对 / 本地模型"></picture></a> <a href="https://github.com/Waysyou/JDXZX-SimulAgent"><picture><source media="(max-width: 650px)" srcset="./assets/project-jdxzx-simulagent-sm.svg"><img src="./assets/project-jdxzx-simulagent.svg" width="49%" alt="JDXZX-SimulAgent · 将中文演讲逐段译成英文，支持语音合成和片段回听。 Python / Sherpa-ONNX / Qwen2.5 / Piper"></picture></a></p>
+
+<p align="center"><a href="https://github.com/Waysyou/rider-rest-stop"><picture><source media="(max-width: 650px)" srcset="./assets/project-rider-rest-stop-sm.svg"><img src="./assets/project-rider-rest-stop.svg" width="49%" alt="rider-rest-stop · 对比各个驿站的绕行和停留时间，算出还能剩多少配送时间。 TypeScript / React / 高德地图 / OCR"></picture></a> <a href="https://github.com/Waysyou/Campus-Reborn"><picture><source media="(max-width: 650px)" srcset="./assets/project-campus-reborn-sm.svg"><img src="./assets/project-campus-reborn.svg" width="49%" alt="Campus-Reborn · 用 Blender 脚本搭建校园，沿规划路线生成一镜到底的航拍镜头。 Python / Blender / 3D 动画"></picture></a></p>
+
+<p align="center"><picture><source media="(max-width: 650px)" srcset="./assets/label-new-sm.svg"><img src="./assets/label-new.svg" width="49%" alt="新建项目"></picture> <picture><source media="(max-width: 650px)" srcset="./assets/label-release-sm.svg"><img src="./assets/label-release.svg" width="49%" alt="版本发布"></picture></p>
+
+<p align="center"><a href="https://github.com/Waysyou/rider-rest-stop"><picture><source media="(max-width: 650px)" srcset="./assets/new-1-sm.svg"><img src="./assets/new-1.svg" width="49%" alt="rider-rest-stop  · 2026-12-29"></picture></a> <a href="https://github.com/Waysyou/Campus-Reborn/releases/tag/v1.0.0"><picture><source media="(max-width: 650px)" srcset="./assets/release-1-sm.svg"><img src="./assets/release-1.svg" width="49%" alt="Campus-Reborn v1.0.0 · 2026-12-20"></picture></a></p>
+
+<p align="center"><a href="https://github.com/Waysyou/agent-usage-desk-rust"><picture><source media="(max-width: 650px)" srcset="./assets/new-2-sm.svg"><img src="./assets/new-2.svg" width="49%" alt="agent-usage-desk-rust  · 2026-12-29"></picture></a> <a href="https://github.com/Waysyou/moonprose/releases/tag/v0.2.5"><picture><source media="(max-width: 650px)" srcset="./assets/release-2-sm.svg"><img src="./assets/release-2.svg" width="49%" alt="moonprose v0.2.5 · 2026-12-14"></picture></a></p>
+
+<p align="center"><a href="https://github.com/Waysyou/Campus-Reborn"><picture><source media="(max-width: 650px)" srcset="./assets/new-3-sm.svg"><img src="./assets/new-3.svg" width="49%" alt="Campus-Reborn  · 2026-12-20"></picture></a> <a href="https://github.com/Waysyou/toon4/releases/tag/v0.2.1"><picture><source media="(max-width: 650px)" srcset="./assets/release-3-sm.svg"><img src="./assets/release-3.svg" width="49%" alt="toon4 v0.2.1 · 2026-11-28"></picture></a></p>
 
 ### 开源协作
 
-- [进点双子星 · 本地中英同传](https://github.com/Waysyou/JDXZX-SimulAgent)　我负责[系统搭建和模块联调](https://github.com/Waysyou/JDXZX-SimulAgent/blob/main/CONTRIBUTORS.md)，把语音识别、翻译和英文语音合成串起来。
-- [Minecraft-Desktop-Pet #14](https://github.com/DLmember/Minecraft-Desktop-Pet/pull/14)　为桌宠加了一套可选的 74 键立体机械键盘样式，已合并。
-- [privateer-sdk #415](https://github.com/privateerproj/privateer-sdk/pull/415)　将文档里的 Go 版本要求与 `go.mod` 对齐，已合并。
+<p align="center"><a href="https://github.com/DLmember/Minecraft-Desktop-Pet/pull/14"><picture><source media="(max-width: 650px)" srcset="./assets/pr-14-sm.svg"><img src="./assets/pr-14.svg" width="49%" alt="Minecraft-Desktop-Pet #14 · 新增可选的 74 键立体机械键盘样式 · 已合并"></picture></a> <a href="https://github.com/privateerproj/privateer-sdk/pull/415"><picture><source media="(max-width: 650px)" srcset="./assets/pr-415-sm.svg"><img src="./assets/pr-415.svg" width="49%" alt="privateer-sdk #415 · 校正文档中的 Go 版本要求，与 go.mod 对齐 · 已合并"></picture></a></p>
+
+[进点双子星 · 团队分工](https://github.com/Waysyou/JDXZX-SimulAgent/blob/main/CONTRIBUTORS.md) · [全部公开仓库](https://github.com/Waysyou?tab=repositories)
+<!-- waysyou:end -->
 
 <details>
-<summary>更多项目</summary>
+<summary>项目示例与更多作品</summary>
 
-- [顺路歇一站](https://github.com/Waysyou/rider-rest-stop) · 为骑手比较绕行和休息时间，算出还剩多少配送时间。
-- [Campus-Reborn](https://github.com/Waysyou/Campus-Reborn) · 用 Blender 脚本和虚构校园示例制作一镜到底的航拍短片。
+- [票迹 · 开票评测样例](https://github.com/Waysyou/TraceGuard/blob/main/examples/invoice_demo.py) · 核对 Agent 提交开票请求前是否取得用户确认。
+- [moonprose · 验证记录](https://github.com/Waysyou/moonprose/blob/main/docs/validation.md) · 查看 Markdown 检查范围与测试结果。
+- [同据 · 样例材料](https://github.com/Waysyou/tongju/tree/main/examples) · 查找活动方案与预算表里 5000 元和 6000 元的差异。
+- [进点双子星](https://github.com/Waysyou/JDXZX-SimulAgent) · 我负责系统搭建和模块联调，串联语音识别、英文翻译和语音合成。
 - [toon4](https://github.com/Waysyou/toon4) · 用 MoonBit 实现 TOON 编解码、错误定位和 Token 用量估算。
 - [小小军团 · 象棋战争](https://github.com/Waysyou/little-legions-xiangqi) · 在 3D 棋盘上布阵，让棋子按各自的走法自动交战。
-- [media-subtitle-audit](https://github.com/Waysyou/media-subtitle-audit) · 为绿联 AI NAS 设计的媒体规格和字幕检查技能。
+- [media-subtitle-audit](https://github.com/Waysyou/media-subtitle-audit) · 为绿联 AI NAS 设计的媒体规格与字幕检查技能。
 - [agent-usage-desk-rust](https://github.com/Waysyou/agent-usage-desk-rust) · Agent Usage Desk 的非官方 Rust 移植，用于查看本地 AI 编程工具的用量与费用估算。
 
 </details>
