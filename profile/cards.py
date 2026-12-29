@@ -15,12 +15,12 @@ BIO = (
     "热衷于将实际需求转化为可运行、可验证、可持续维护的软件产品。",
 )
 PROJECTS = [
-    ("TraceGuard", "flow", "逐步对照两版 Agent 的运行记录，定位首次偏离预期的操作。", "Python", "轨迹评测", "回归测试"),
-    ("moonprose", "type", "检查中文 Markdown 的间距与术语大小写，可只检查 PR 改动行。", "MoonBit", "CLI", "GitHub Actions"),
-    ("tongju", "files", "核对 Word 和 Excel 里的日期、人数与金额，逐项定位原文。", "Python", "文档核对", "本地模型"),
+    ("TraceGuard", "flow", "对比两版 Agent 运行记录，找出首次偏离预期的操作。", "Python", "轨迹评测", "回归测试"),
+    ("moonprose", "type", "检查中文 Markdown 排版，支持只检查 PR 改动行。", "MoonBit", "CLI", "GitHub Actions"),
+    ("tongju", "files", "比对 Word 与 Excel 的日期、人数和金额，定位原文。", "Python", "文档核对", "本地模型"),
     ("JDXZX-SimulAgent", "audio", "将中文演讲逐段译成英文，支持语音合成和片段回听。", "Python", "Sherpa-ONNX", "Qwen2.5", "Piper"),
-    ("rider-rest-stop", "route", "对比各个驿站的绕行和停留时间，算出还能剩多少配送时间。", "TypeScript", "React", "高德地图", "OCR"),
-    ("Campus-Reborn", "box", "用 Blender 脚本搭建校园，沿规划路线生成一镜到底的航拍镜头。", "Python", "Blender", "3D 动画"),
+    ("rider-rest-stop", "route", "比较驿站绕行和停留时间，估算剩余的配送时间。", "TypeScript", "React", "高德地图", "OCR"),
+    ("Campus-Reborn", "box", "用 Blender 搭建校园，沿规划路线生成连续航拍镜头。", "Python", "Blender", "3D 动画"),
 ]
 QUICK = [
     ("TOON 在线转换", "https://waysyou.github.io/toon4/", "code"),
@@ -31,13 +31,15 @@ PULLS = [
     ("Minecraft-Desktop-Pet", 14, "新增可选的 74 键立体机械键盘样式", "https://github.com/DLmember/Minecraft-Desktop-Pet/pull/14"),
     ("privateer-sdk", 415, "校正文档中的 Go 版本要求，与 go.mod 对齐", "https://github.com/privateerproj/privateer-sdk/pull/415")
 ]
-BG = "#1c1c1e"
-CARD = "#2c2c2e"
-FG = "#f3f4f5"
-BODY = "#c3c6ca"
-SUB = "#9da2aa"
-MUTED = "#91979e"
-ACC = "#0a84ff"
+# The README sits on GitHub white. Instruments share one nearly-white surface.
+PAPER = "#ffffff"
+CARD = "#f8fafc"
+FG = "#3d4451"
+BODY = "#495669"
+SUB = "#5d6b80"
+MUTED = "#667387"
+ACC = "#6d5dfc"
+EMPTY = "#e3e8ef"
 ICONS = {
     "arrow":"M6 18 18 6 M7 6h11v11",
     "flow":"M6 8v8M18 8v8M6 11c0 4 12-2 12 4 M6 2.3a2.8 2.8 0 1 0 .01 0M6 16a2.8 2.8 0 1 0 .01 0M18 2.3a2.8 2.8 0 1 0 .01 0M18 16a2.8 2.8 0 1 0 .01 0",
@@ -100,20 +102,47 @@ def collect(user):
                 total=cc["totalContributions"],today=days[-1][-1][0],
                 new=[(r["name"],r["createdAt"][:10],r["url"]) for r in news],rel=rel)
 
-STYLE = """text{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif;font-kerning:normal}
-.display{font-family:Georgia,'Times New Roman',serif}.num{font-family:'SF Mono','SFMono-Regular',Menlo,'Cascadia Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
+STYLE = """text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;font-kerning:normal}
+.num{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:'tnum' 1}
 .still{display:none}@media(prefers-reduced-motion:reduce){.still{display:inline}.motion{display:none}}"""
+
+# Work in sRGB so a soft grey shadow stays neutral across SVG renderers.
+def lighting(body):
+    defs=[]
+    if "url(#raised)" in body:
+        defs.append("""<filter id="raised" x="-25%" y="-50%" width="150%" height="200%" color-interpolation-filters="sRGB">
+<feDropShadow in="SourceGraphic" dx="-6" dy="-6" stdDeviation="6" flood-color="#ffffff" result="light"/>
+<feDropShadow in="SourceGraphic" dx="5" dy="6" stdDeviation="6.5" flood-color="#b8bcc2" flood-opacity=".48" result="shade"/>
+<feMerge><feMergeNode in="light"/><feMergeNode in="shade"/></feMerge></filter>""")
+    if "url(#well)" in body:
+        defs.append("""<filter id="well" x="-15%" y="-40%" width="130%" height="180%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="3.6" result="soft"/>
+<feOffset in="soft" dx="3.5" dy="3.5" result="a"/>
+<feOffset in="soft" dx="-3.5" dy="-3.5" result="b"/>
+<feComposite in="SourceAlpha" in2="a" operator="out" result="top"/>
+<feComposite in="SourceAlpha" in2="b" operator="out" result="bottom"/>
+<feFlood flood-color="#b8bcc2" flood-opacity=".63" result="grey"/>
+<feComposite in="grey" in2="top" operator="in" result="inner"/>
+<feFlood flood-color="#ffffff" result="white"/>
+<feComposite in="white" in2="bottom" operator="in" result="rim"/>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="inner"/><feMergeNode in="rim"/></feMerge></filter>""")
+    return "<defs>"+"".join(defs)+"</defs>" if defs else ""
+
+def panel(x,y,w,h,*,inset=False,r=24):
+    light="well" if inset else "raised"
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{CARD}" filter="url(#{light})"/>'
+
 def esc(v):
     return html.escape(str(v),quote=True)
 
-def txt(x,y,label,size=16,color=FG,bold=450,mono=False,anchor="start",space=0):
+def txt(x,y,label,size=16,color=FG,bold=400,mono=False,anchor="start",space=0):
     cls=' class="num"' if mono else ""
     return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{bold}" fill="{color}" text-anchor="{anchor}" letter-spacing="{space}"{cls}>{esc(label)}</text>'
 
 def icon(name,x,y,size=20,color=SUB,stroke=1.7):
     return f'<path d="{ICONS[name]}" transform="translate({x} {y}) scale({size/24:.4f})" fill="none" stroke="{color}" stroke-width="{stroke}" stroke-linejoin="round" stroke-linecap="round"/>'
 
-def rect(x,y,w,h,color= CARD,r=10):
+def rect(x,y,w,h,color=PAPER,r=24):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{color}"/>'
 
 def clip(s,n):
@@ -121,5 +150,5 @@ def clip(s,n):
     return s if len(s)<=n else s[:n-1]+"…"
 
 def heat_color(n):
-    if n<=0: return "#3a3a3c"
-    return ("#234f78","#1665b1","#0a84ff","#55acff")[int(n>=3)+int(n>=8)+int(n>=20)]
+    if n<=0: return EMPTY
+    return ("#c8c1ff","#aca2ff","#9083fe",ACC)[int(n>=3)+int(n>=8)+int(n>=20)]

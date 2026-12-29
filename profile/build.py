@@ -5,76 +5,110 @@ import json
 import os
 from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
-from cards import (BASE,BIO,PROJECTS,QUICK,PULLS,ROOT,ASSETS,STYLE,
-                   FG,BG,CARD,MUTED,SUB,BODY,fetch,collect,txt,icon,esc,rect,clip)
-from charts import snake_map,line_chart
 
-def window(d,mobile=False):
-    width,height=(560,456) if mobile else (1072,416)
-    out=[rect(0,0,width,height,CARD,14),
-         f'<path d="M0 52V14Q0 0 14 0H{width-14}Q{width} 0 {width} 14V52Z" fill="#3a3a3c"/>',
-         f'<path d="M0 51.5H{width}" stroke="#fff" stroke-opacity=".1"/>']
-    out.append(txt(width/2,31,"Waysyou   /   GitHub",15,FG,400,False,"middle").replace("<text ",'<text class="display" '))
-    x=20 if mobile else 240
-    out.append(txt(x,113,"Waysyou",40,FG,700,space=-.45).replace("<text ",'<text class="display" '))
-    out.append(txt(x+1,150,BIO[0],16.4 if mobile else 18,BODY,400))
-    out.append(txt(x+1,179,BIO[1],16.4 if mobile else 18,BODY,400))
-    stats=[("repo","公开仓库",d['count']),("star","Stars",d['stars']),("fork","Forks",d['forks'])]
-    if not mobile:
-        out.extend(['<defs><linearGradient id="side" x2="0.7" y2="1"><stop stop-color="#414246"/><stop offset="1" stop-color="#242629"/></linearGradient></defs>',
-                    '<path d="M0 52H216V416H14Q0 416 0 402Z" fill="url(#side)"/>',
-                    '<path d="M215.5 52v364" stroke="#fff" stroke-opacity=".1"/>',
-                    txt(24,88,"开发方向",13,SUB,550),rect(12,101,192,37,"#214362",6)])
-        for i,(symbol,label) in enumerate([('flow','Agent 评测'),('type','开发工具'),('box','地图与三维')]):
-            y=125+i*40
-            out.append(icon(symbol,25,y-14,17,BODY if i else '#55acff')+txt(54,y,label,15,FG if i==0 else BODY))
-        out.append(txt(24,256,"仓库统计",13,SUB,550))
-        for i,(symbol,label,num) in enumerate(stats):
-            y=295+i*40
-            out.append(icon(symbol,25,y-14,17,BODY)+txt(54,y,label,15,BODY)+txt(190,y,num,15,FG,480,True,'end'))
-        out.append('<g transform="translate(776 212)">'+line_chart(d)+'</g>')
+from cards import (BASE, BIO, PROJECTS, QUICK, PULLS, ROOT, ASSETS, STYLE,
+                   FG, ACC, MUTED, SUB, BODY, fetch, collect, txt, icon, esc, rect,
+                   panel, lighting, clip)
+from charts import snake_map, line_chart
+
+TILE_WIDTH = 512
+COMPACT = 208
+HEADER = (1056, 408)
+MOBILE = (400, 676)
+NARROW = "(max-width: 650px), (min-width: 768px) and (max-width: 940px)"
+
+
+def overview(d, mobile=False, *, animated=True):
+    width, height = MOBILE if mobile else HEADER
+    out = [rect(0, 0, width, height)]
+    out.append(txt(16, 40, "Waysyou", 32 if mobile else 36, FG, 600, space=-.36))
+    if mobile:
+        # Keep the two bio sentences intact, including their punctuation.
+        for i, (sentence, at) in enumerate(zip(BIO, ("智能体", "可验证"))):
+            first, _, last = sentence.partition(at)
+            out.append(txt(16, 76 + i*58, first, 17, BODY))
+            out.append(txt(16, 102 + i*58, at+last, 17, BODY))
     else:
-        for xx,(symbol,label,num) in zip((22,232,403),stats):
-            out.append(icon(symbol,xx,206,19,BODY)+txt(xx+26,222,label+'  '+str(num),17,FG))
-    y=252 if mobile else 212
-    out.append(f'<g transform="translate({x} {y}) scale(.8062)">'+snake_map(d)+'</g>')
-    return ''.join(out)
+        for i, line in enumerate(BIO):
+            out.append(txt(16, 82 + 32*i, line, 18, BODY))
 
-def compact_project(detail,label):
-    name,symbol,copy,lang,*tags=detail
-    return ''.join([rect(0,0,240,124),icon(symbol,14,16,19,FG),txt(41,32,name,17,FG,590,space=-.58),
-                    txt(15,67,label,15,BODY),txt(15,103,lang,14,SUB),icon('arrow',208,89,16,SUB)])
+    x, y, w, h = (16, 188, 368, 88) if mobile else (688, 12, 352, 112)
+    out.append(panel(x, y, w, h, inset=True))
+    stats = [("repo", "公开仓库", d["count"]), ("star", "Stars", d["stars"]), ("fork", "Forks", d["forks"])]
+    for i, (symbol, label, num) in enumerate(stats):
+        cx = round(x + w * (.19 + .32*i))
+        baseline = y + (30 if mobile else 40)
+        start = cx - (41 if not i else 31)
+        out.append(icon(symbol, start, baseline-14, 18, SUB, 1.65))
+        out.append(txt(start+24, baseline, label, 14, BODY, 500))
+        out.append(txt(cx, baseline+(36 if mobile else 42), num, 26 if mobile else 28, FG, 600, True, "middle"))
 
-def compact_update(name,date,tag):
-    return ''.join([rect(0,0,240,82),txt(14,30,clip(name,22),16.2,FG,520,space=-.3),
-                    txt(14,60,date.replace('-','.'),14,SUB,440,True),
-                    txt(225,60,clip(tag,11),14,'#79baff',450,True,'end') if tag else icon('arrow',206,45,17,SUB)])
+    heat_y = 304 if mobile else 160
+    trend_x, trend_y = (16, 488) if mobile else (688, 160)
+    out.append(f'<g transform="translate(16 {heat_y})">'+snake_map(d, mobile, animated)+'</g>')
+    out.append(f'<g transform="translate({trend_x} {trend_y})">'+line_chart(d, mobile)+'</g>')
+    return "".join(out)
 
-def project(detail):
-    name,symbol,copy,*tags=detail
-    parts=[rect(0,0,504,140),icon(symbol,23,22,25,FG,1.65),txt(60,42,name,21,FG,605,space=-.6),
-           icon('arrow',460,25,20,MUTED),txt(24,80,copy,14.6,BODY,425)]
-    parts.append(txt(24,115,'   /   '.join(tags),13.6,SUB,450))
-    return ''.join(parts)
 
-def linkrow(title,symbol,day,version=''):
-    out=[rect(0,0,504,60),icon(symbol,23,20,19,SUB)]
-    out.append(txt(56,36,clip(title,26 if not version else 15),16.1,FG,515,space=-.25))
-    if version: out.append(txt(346,36,clip(version,12),13.5,"#79baff",470,True,'end'))
-    out += [txt(454,36,day,13,MUTED,440,True,'end'),icon('arrow',466,23,15,SUB)]
-    return ''.join(out)
+def project(detail, short=None):
+    name, symbol, copy, lang, *tags = detail
+    if short:
+        return "".join([
+            panel(8, 7, 192, 169, r=21),
+            panel(24, 22, 40, 40, r=14, inset=True), icon(symbol, 34, 32, 20, ACC),
+            icon("arrow", 165, 32, 19, SUB),
+            txt(24, 90, name, 17, FG, 600, space=-.36),
+            txt(24, 119, short, 15, BODY),
+            txt(24, 151, lang, 14, SUB, 500)
+        ])
+    return "".join([
+        panel(16, 12, 480, 168),
+        panel(44, 35, 46, 46, r=16, inset=True), icon(symbol, 55, 46, 24, ACC, 1.75),
+        txt(106, 65, name, 21, FG, 600, space=-.3), icon("arrow", 448, 47, 21, MUTED),
+        txt(44, 114, copy, 16, BODY),
+        txt(44, 150, "   /   ".join([lang]+tags), 14, SUB, 500)
+    ])
 
-def pullrow(p):
-    title,num,description,href=p
-    return ''.join([rect(0,0,504,96),icon('pr',23,19,20,BODY),txt(56,35,title,16.3,FG,550),
-                    txt(460,35,'#'+str(num),14,SUB,470,True,'end'),icon('arrow',466,22,15,SUB),
-                    txt(24,72,description,14.5,BODY),icon("tick",408,58,16,"#30d158",2),
-                    txt(480,72,"已合并",13.2,BODY,460,False,"end")])
 
-def titlebar(label,href=False):
-    out=rect(0,0,504,54,CARD)+txt(18,36,label,20,FG,590,space=-.3)
-    if href: out+=txt(474,35,'全部仓库',13.5,SUB,440,False,'end')+icon('arrow',480,21,17,SUB)
-    return out
+def linkrow(title, symbol, day, version="", mobile=False):
+    if mobile:
+        return "".join([
+            panel(8, 7, 192, 100, r=20),
+            txt(23, 36, clip(title, 21), 14.4 if len(title)>18 else 15.5, FG, 600, space=-.28),
+            txt(23, 64, clip(version, 17), 14, BODY, 500, True) if version else "",
+            txt(23, 87 if version else 79, day, 14, SUB, 400, True),
+            icon("arrow", 165, 72 if version else 64, 17, SUB)
+        ])
+    return "".join([
+        panel(16, 10, 480, 70, r=21), icon(symbol, 42, 34, 21, ACC),
+        txt(77, 51, clip(title, 17 if version else 28), 16, FG, 600, space=-.16),
+        txt(330, 51, clip(version, 10), 14, BODY, 500, True, "end") if version else "",
+        txt(436, 51, day, 14, SUB, 400, True, "end"), icon("arrow", 454, 36, 17, MUTED)
+    ])
+
+
+def pullrow(p, mobile=False):
+    name, number, description, _ = p
+    if mobile:
+        return "".join([
+            panel(8, 7, 192, 106, r=20),
+            txt(23, 38, name, 15, FG, 600, space=-.35),
+            txt(23, 81, "#"+str(number), 15, SUB, 500, True),
+            icon("tick", 116, 68, 15, ACC, 2), txt(184, 81, "已合并", 15, BODY, 500, False, "end")
+        ])
+    return "".join([
+        panel(16, 11, 480, 112), icon("pr", 43, 37, 21, ACC),
+        txt(78, 54, name, 17, FG, 600, space=-.18),
+        txt(434, 54, "#"+str(number), 14, SUB, 500, True, "end"), icon("arrow", 454, 40, 17, MUTED),
+        txt(44, 94, description, 15, BODY), icon("tick", 402, 81, 15, ACC, 2),
+        txt(466, 94, "已合并", 14, BODY, 500, False, "end")
+    ])
+
+
+def titlebar(label, mobile=False):
+    w, h = (COMPACT, 41) if mobile else (TILE_WIDTH, 48)
+    return rect(0, 0, w, h, r=12) + txt(8 if mobile else 16, 30 if mobile else 36, label, 19 if mobile else 23, FG, 600)
+
 
 def write_file(path,content):
     encoded=content.encode('utf8')
@@ -98,44 +132,54 @@ class Site:
 
     def art(self,slug,w,h,pieces,alt,href=None,width='100%',small=None):
         template=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{esc(alt)}"><title>{esc(alt)}</title>'
-        svg=template+'<style>'+STYLE+'</style>'+pieces+'</svg>'
+        svg=template+'<style>'+STYLE+'</style>'+lighting(pieces)+pieces+'</svg>'
         ET.fromstring(svg)
         self.assets[slug]=svg
-        img=f'<img src="./assets/{slug}.svg" width="{width}" alt="{esc(alt)}">'
+        img=f'<img src="./assets/{slug}.svg?v=2" width="{width}" alt="{esc(alt)}">'
         if small:
             sw,sh,sub=small
             self.art(slug+'-sm',sw,sh,sub,alt)
-            img=f'<picture><source media="(max-width: 650px)" srcset="./assets/{slug}-sm.svg">'+img+'</picture>'
+            img=f'<picture><source media="{NARROW}" srcset="./assets/{slug}-sm.svg?v=2">'+img+'</picture>'
         if href:
             link=addr(href)
             img=f'<a href="{link}">{img}</a>'
         return img
 
-    def pair(self,imgs):
-        self.md.append('<p align="center">'+' '.join(imgs)+'</p>')
-
-    def sub(self,code,label,link=None):
-        block=self.art('label-'+code,504,54,titlebar(label,bool(link)),label+(' · 全部仓库' if link else ''),link,width='49%',small=(240,45,rect(0,0,240,45)+txt(14,29,label,17,FG,580)))
-        return block
+    def grid(self, rows):
+        # A single paragraph keeps horizontal and vertical shadow gaps consistent.
+        self.md.append('<p align="center">'+'<br>\n'.join(' '.join(row) for row in rows)+'</p>')
 
     def build(self,d):
         alt='Waysyou · '+' '.join(BIO)+f' 过去一年贡献 {d["total"]} 次，公开仓库 {d["count"]} 个，Stars {d["stars"]}，Forks {d["forks"]}。'
-        hero=self.art('overview',1072,416,window(d),alt)
-        self.art('overview-mobile',560,456,window(d,True),alt)
-        self.md.append('<p align="center"><picture><source media="(max-width: 600px)" srcset="./assets/overview-mobile.svg">'+hero+'</picture></p>')
+        hero=self.art('overview', *HEADER, overview(d), alt)
+        self.art('overview-mobile', *MOBILE, overview(d,True), alt)
+        # Prefer a genuinely static image when the browser requests less motion.
+        # Some browsers do not pass this preference through to an SVG in an img.
+        self.art('overview-still', *HEADER, overview(d,animated=False), alt)
+        self.art('overview-mobile-still', *MOBILE, overview(d,True,animated=False), alt)
+        reduce='(prefers-reduced-motion: reduce)'
+        narrow_reduce=', '.join(reduce+' and '+query for query in NARROW.split(', '))
+        self.md.append('<p align="center"><picture>'
+                       f'<source media="{narrow_reduce}" srcset="./assets/overview-mobile-still.svg?v=2">'
+                       f'<source media="{reduce}" srcset="./assets/overview-still.svg?v=2">'
+                       f'<source media="{NARROW}" srcset="./assets/overview-mobile.svg?v=2">'
+                       +hero+'</picture></p>')
         self.md.append(' · '.join('['+label+']('+url+')' for label,url,_ in QUICK))
         repo_url=BASE+'?tab=repositories'
         self.md.append('### 精选项目')
         short=['Agent 运行轨迹对比','中文 Markdown 检查','多文档金额与日期核对','本地中英语音同传','骑手驿站与路线规划','校园建模与航拍动画']
-        for i in range(0,len(PROJECTS),2):
-            row=[]
-            for j,detail in enumerate(PROJECTS[i:i+2]):
-                n,s,c,*tags=detail
-                row.append(self.art('project-'+n.lower(),504,140,project(detail),f"{n} · {c} {' / '.join(tags)}",BASE+'/'+n,'49%',(240,124,compact_project(detail,short[i+j]))))
-            self.pair(row)
+        projects=[]
+        for detail, caption in zip(PROJECTS,short,strict=True):
+            n,_,copy,*tags=detail
+            projects.append(self.art('project-'+n.lower(),TILE_WIDTH,202,project(detail),
+                                     f"{n} · {copy} {' / '.join(tags)}",BASE+'/'+n,'49%',
+                                     (COMPACT,189,project(detail,caption))))
+        self.grid([projects[i:i+2] for i in range(0,len(projects),2)])
+
         labels=[('new','新建项目'),('release','版本发布')]
-        headings=[self.sub(*v) for v in labels]
-        self.pair(headings)
+        headings=[self.art('label-'+code,TILE_WIDTH,48,titlebar(label),label,
+                           width='49%',small=(COMPACT,41,titlebar(label,True))) for code,label in labels]
+        rows=[headings]
         columns=[[],[]]
         for j,items in enumerate([d['new'],d['rel']]):
             for idx,item in enumerate(items):
@@ -145,13 +189,17 @@ class Site:
                 else:
                     published,name,tag,link=item
                     date,sym=published[:10],'tag'
-                art=linkrow(name,sym,date.replace('-','.'),tag)
-                columns[j].append(self.art(f'{labels[j][0]}-{idx+1}',504,60,art,f'{name} {tag} · {date}',link,'49%',(240,82,compact_update(name,date,tag))))
+                args=(name,sym,date.replace('-','.'),tag)
+                alt=' '.join(s for s in (name,tag) if s)+' · '+date
+                columns[j].append(self.art(f'{labels[j][0]}-{idx+1}',TILE_WIDTH,100,
+                                           linkrow(*args),alt,link,'49%',(COMPACT,122,linkrow(*args,mobile=True))))
         for index in range(max(len(c) for c in columns)):
-            vals=[c[index] if len(c)>index else self.art('blank',504,60,'','',width='49%') for c in columns]
-            self.pair(vals)
+            rows.append([c[index] if len(c)>index else self.art('blank',TILE_WIDTH,100,'','',width='49%') for c in columns])
+        self.grid(rows)
         self.md.append('### 开源协作')
-        self.pair([self.art('pr-'+str(p[1]),504,96,pullrow(p),f'{p[0]} #{p[1]} · {p[2]} · 已合并',p[3],'49%',(240,89,rect(0,0,240,89)+txt(12,32,p[0],16.8,FG,550)+txt(14,65,'#'+str(p[1]),14,SUB,450,True)+txt(221,65,'已合并',15,BODY,440,False,'end'))) for p in PULLS])
+        self.grid([[self.art('pr-'+str(p[1]),TILE_WIDTH,145,pullrow(p),
+                             f'{p[0]} #{p[1]} · {p[2]} · 已合并',p[3],'49%',
+                             (COMPACT,128,pullrow(p,True))) for p in PULLS]])
         self.md.append('[进点双子星 · 团队分工]('+BASE+'/JDXZX-SimulAgent/blob/main/CONTRIBUTORS.md) · [全部公开仓库]('+repo_url+')')
 
     def export(self):

@@ -3,7 +3,8 @@ import random
 import unittest
 from cards import collect, USER, BASE
 from charts import route, curve
-from build import addr
+from build import addr, Site
+import xml.etree.ElementTree as ET
 
 class ProfileTests(unittest.TestCase):
     def test_path(self):
@@ -34,6 +35,28 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual([r[2] for r in d['rel']],['v2','v1'])
         u['repositories']['totalCount']=55
         with self.assertRaises(ValueError): collect(u)
+    def test_white_profile(self):
+        site=Site()
+        data=dict(weeks=[[("2026-12-29",1)]],count=10,stars=4,forks=1,total=1,today="2026-12-29",
+                  new=[("test & sample","2026-12-29",BASE+"/test")],rel=[])
+        site.build(data)
+        markup="\n".join(site.md)
+        self.assertIn("prefers-reduced-motion: reduce",markup)
+        self.assertIn("overview-mobile-still.svg",markup)
+        self.assertEqual(markup.count("project-"),12)
+        for name,svg in site.assets.items():
+            root=ET.fromstring(svg)
+            self.assertFalse(any(node.tag.rsplit("}",1)[-1]=="script" for node in root.iter()))
+            self.assertNotIn("#2c2c2e",svg)
+            if name in ("overview","overview-mobile"):
+                self.assertIn("<animate ",svg)
+            else:
+                self.assertNotIn("<animate ",svg)
+            if name.startswith(("project-", "overview")):
+                self.assertIn("#f8fafc",svg)
+                self.assertIn('filter="url(#raised)"',svg)
+                self.assertIn('filter="url(#well)"',svg)
+
     def test_links(self):
         self.assertTrue(addr(BASE).startswith('https://github.com/'))
         with self.assertRaises(ValueError): addr('https://example.org/')
