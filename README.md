@@ -1,6 +1,7 @@
 # Waysyou
 
-软件工程专业在读。我用 Python 做本地 AI 应用，用 MoonBit 写开发工具，也用 TypeScript 做地图应用。
+软件工程专业在读，专注于 AI 应用开发、智能体工作流与自动化工具。  
+热衷于将实际需求转化为可运行、可验证、可持续维护的软件产品。
 
 [在线试用 TOON 编解码器](https://waysyou.github.io/toon4/) · [看骑手驿站规划界面](https://github.com/Waysyou/rider-rest-stop/blob/main/docs/overview.png) · [看 Blender 校园分镜](https://github.com/Waysyou/Campus-Reborn/blob/main/media/contact.jpg)
 
