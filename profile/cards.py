@@ -19,6 +19,7 @@ BIO = (
 PROJECTS = {
     "codex-console": ("terminal", "多智能体开发与验收", "分派编码任务，独立复核改动，在本机运行验收测试。", "JavaScript", "MCP", "Codex", "Antigravity"),
     "Last-Two": ("draft", "英雄联盟禁选推演", "推演决胜局的禁选组合，找出最值得加练的中野搭配。", "TypeScript", "Python", "英雄联盟 BP"),
+    "low-token-agent-skills": ("terminal", "低上下文 Agent 工具", "把日志摘要、项目盘点和 Codex 用量审计移出模型上下文。", "Python", "零依赖", "Agent 工具"),
     "TraceGuard": ("flow", "Agent 运行轨迹对比", "对比两版 Agent 运行记录，找出首次偏离预期的操作。", "Python", "轨迹评测", "回归测试"),
     "moonprose": ("type", "中文 Markdown 检查", "检查中文 Markdown 排版，支持只检查 PR 改动行。", "MoonBit", "CLI", "GitHub Actions"),
     "JDXZX-SimulAgent": ("audio", "本地中英语音同传", "将中文演讲逐段译成英文，支持语音合成和片段回听。", "Python", "Sherpa-ONNX", "Qwen2.5", "Piper"),
@@ -26,15 +27,24 @@ PROJECTS = {
     "tongju": ("files", "多文档金额与日期核对", "比对 Word 与 Excel 的日期、人数和金额，定位原文。", "Python", "文档核对", "本地模型"),
     "Campus-Reborn": ("box", "校园建模与航拍动画", "用 Blender 搭建校园，沿规划路线生成连续航拍镜头。", "Python", "Blender", "3D 动画"),
 }
-DEFAULT_PINS = tuple(PROJECTS)[:6]
+# Keep the fallback aligned with the six native GitHub pins. The live order is
+# read from GraphQL, while this list keeps a useful README when the API is down.
+DEFAULT_PINS = (
+    "codex-console",
+    "Last-Two",
+    "low-token-agent-skills",
+    "TraceGuard",
+    "moonprose",
+    "JDXZX-SimulAgent",
+)
 
 
 def featured(user):
-    """Follow the order of six known, public Waysyou pins. Never import arbitrary Markdown."""
+    """Follow the configured six public pins and their native GitHub order."""
     nodes = (user.get("pinnedItems") or {}).get("nodes") or []
     by_owner = {f"{USER}/{name}": name for name in PROJECTS}
     pins = [by_owner.get(node.get("nameWithOwner")) for node in nodes if node]
-    if len(pins) == len(set(pins)) == 6 and None not in pins:
+    if len(pins) == len(set(pins)) == 6 and None not in pins and set(pins) == set(DEFAULT_PINS):
         return tuple(pins)
     return DEFAULT_PINS
 

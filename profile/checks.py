@@ -60,8 +60,8 @@ class ProfileTests(unittest.TestCase):
                 self.assertIn('filter="url(#well)"',svg)
 
     def test_featured_order(self):
-        expected = ('codex-console', 'Last-Two', 'TraceGuard', 'moonprose',
-                    'JDXZX-SimulAgent', 'rider-rest-stop')
+        expected = ('codex-console', 'Last-Two', 'low-token-agent-skills',
+                    'TraceGuard', 'moonprose', 'JDXZX-SimulAgent')
         self.assertEqual(DEFAULT_PINS, expected)
         order = expected[2:] + expected[:2]
         pins = [{"nameWithOwner": f"{USER}/{n}"} for n in order]
@@ -71,9 +71,13 @@ class ProfileTests(unittest.TestCase):
         cards = re.findall(r'href="https://github.com/Waysyou/([\w-]+)"><picture>', "\n".join(site.md))
         self.assertEqual(tuple(cards[:6]), order)
         self.assertIn("英雄联盟禁选推演", site.assets["project-last-two-sm"])
+        self.assertIn("低上下文 Agent 工具", site.assets["project-low-token-agent-skills-sm"])
         self.assertIn("多智能体开发与验收", site.assets["project-codex-console-sm"])
         pins[0] = {"nameWithOwner": "somebody/TraceGuard"}
         self.assertEqual(featured(user), expected)
+        pins = [{"nameWithOwner": f"{USER}/{n}"} for n in ('codex-console', 'Last-Two', 'TraceGuard',
+                                                               'moonprose', 'JDXZX-SimulAgent', 'rider-rest-stop')]
+        self.assertEqual(featured({"pinnedItems": {"nodes": pins}}), expected)
         pins[0] = pins[1]
         self.assertEqual(featured(user), expected)
         pins.pop()
