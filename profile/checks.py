@@ -1,7 +1,9 @@
 """Offline regression tests, including empty and sparse user calendars."""
 import random
+import re
+from hashlib import sha256
 import unittest
-from cards import collect, USER, BASE
+from cards import collect, featured, USER, BASE, DEFAULT_PINS
 from charts import route, curve
 from build import addr, Site
 import xml.etree.ElementTree as ET
@@ -56,6 +58,72 @@ class ProfileTests(unittest.TestCase):
                 self.assertIn("#f8fafc",svg)
                 self.assertIn('filter="url(#raised)"',svg)
                 self.assertIn('filter="url(#well)"',svg)
+
+    def test_featured_order(self):
+        expected = ('codex-console', 'Last-Two', 'TraceGuard', 'moonprose',
+                    'JDXZX-SimulAgent', 'rider-rest-stop')
+        self.assertEqual(DEFAULT_PINS, expected)
+        order = expected[2:] + expected[:2]
+        pins = [{"nameWithOwner": f"{USER}/{n}"} for n in order]
+        user = {"pinnedItems": {"nodes": pins}}
+        self.assertEqual(featured(user), order)
+        site = self.render(featured=featured(user))
+        cards = re.findall(r'href="https://github.com/Waysyou/([\w-]+)"><picture>', "\n".join(site.md))
+        self.assertEqual(tuple(cards[:6]), order)
+        self.assertIn("英雄联盟禁选推演", site.assets["project-last-two-sm"])
+        self.assertIn("多智能体开发与验收", site.assets["project-codex-console-sm"])
+        pins[0] = {"nameWithOwner": "somebody/TraceGuard"}
+        self.assertEqual(featured(user), expected)
+        pins[0] = pins[1]
+        self.assertEqual(featured(user), expected)
+        pins.pop()
+        self.assertEqual(featured(user), expected)
+
+    @staticmethod
+    def render(**changes):
+        data = dict(weeks=[[("2027-01-01", 1)]], count=1, stars=2, forks=1, total=1,
+                    today="2027-01-01", new=[("Last-Two", "2027-01-01", BASE+"/Last-Two")],
+                    rel=[("2027-01-01T09:03:52Z", "codex-console", "v2.4.0",
+                          BASE+"/codex-console/releases/tag/v2.4.0")])
+        data.update(changes)
+        site = Site()
+        site.build(data)
+        return site
+
+    def test_fresh_images_only_when_content_changes(self):
+        first = self.render()
+        self.assertEqual(first.md, self.render().md)
+        links = re.findall(r'(?:src|srcset)="(\./assets/([\w-]+)\.svg\?v=([0-9a-f]{12}))"', "\n".join(first.md))
+        self.assertEqual({k for _, k, _ in links}, set(first.assets))
+        for url, key, version in links:
+            self.assertEqual(url, first.source(key))
+            self.assertEqual(version, sha256((first.assets[key]+"\n").encode()).hexdigest()[:12])
+        stats = self.render(stars=9)
+        release = self.render(rel=[("2027-01-01T10:00:00Z", "codex-console", "v3.0.0",
+                                    BASE+"/codex-console/releases/tag/v3.0.0")])
+        for key in first.assets:
+            self.assertEqual(first.source(key) != stats.source(key), key.startswith("overview"))
+            self.assertEqual(first.source(key) != release.source(key), key.startswith("release-"))
+        self.assertIn("codex-console/releases/tag/v3.0.0", "\n".join(release.md))
+
+    def test_release_entry_points(self):
+        base = {"name":"Last-Two", "url":BASE+"/Last-Two", "isFork":False,
+                "isArchived":False, "stargazerCount":0, "forkCount":0,
+                "createdAt":"2027-01-01T08:00:00Z"}
+        user = dict(login=USER, repositories=dict(nodes=[base],totalCount=1),
+                    contributionsCollection=dict(contributionCalendar=dict(totalContributions=1,
+                        weeks=[dict(contributionDays=[dict(date="2027-01-01",contributionCount=1)])])))
+        for draft, pre, formal in [(True,False,False),(False,True,False),(False,False,True)]:
+            base["latestRelease"] = dict(publishedAt="2027-01-01T10:00:00Z", tagName="v1",
+                                         url=BASE+"/Last-Two/releases/tag/v1", isDraft=draft,
+                                         isPrerelease=pre)
+            site = self.render(**collect(user))
+            md = "\n".join(site.md)
+            self.assertIn("codex-console/releases/latest", md)
+            self.assertEqual("Last-Two/releases/latest" in md, formal)
+            self.assertEqual("Last-Two/blob/main/docs/CASE_STUDY.md" in md, not formal)
+            self.assertEqual("便携版尚未发布" in md, not formal)
+            self.assertEqual("Last-Two#open-it" in md, not formal)
 
     def test_links(self):
         self.assertTrue(addr(BASE).startswith('https://github.com/'))

@@ -1,12 +1,13 @@
 """Rebuild the public GitHub profile. Only the marked section is managed."""
 from pathlib import Path
 import argparse
+from hashlib import sha256
 import json
 import os
 from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
-from cards import (BASE, BIO, PROJECTS, QUICK, PULLS, ROOT, ASSETS, STYLE,
+from cards import (BASE, BIO, PROJECTS, DEFAULT_PINS, quick_links, PULLS, ROOT, ASSETS, STYLE,
                    FG, ACC, MUTED, SUB, BODY, fetch, collect, txt, icon, esc, rect,
                    panel, lighting, clip)
 from charts import snake_map, line_chart
@@ -50,9 +51,9 @@ def overview(d, mobile=False, *, animated=True):
     return "".join(out)
 
 
-def project(detail, short=None):
-    name, symbol, copy, lang, *tags = detail
-    if short:
+def project(name, mobile=False):
+    symbol, short, copy, lang, *tags = PROJECTS[name]
+    if mobile:
         return "".join([
             panel(8, 7, 192, 169, r=21),
             panel(24, 22, 40, 40, r=14, inset=True), icon(symbol, 34, 32, 20, ACC),
@@ -130,16 +131,22 @@ class Site:
         self.md=[]
         self.assets={}
 
+    def source(self,slug):
+        # Stable for unchanged files. Each new image gets a fresh browser/cache URL.
+        content = (self.assets[slug] + "\n").encode("utf8")
+        version = sha256(content).hexdigest()[:12]
+        return f"./assets/{slug}.svg?v={version}"
+
     def art(self,slug,w,h,pieces,alt,href=None,width='100%',small=None):
         template=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{esc(alt)}"><title>{esc(alt)}</title>'
         svg=template+'<style>'+STYLE+'</style>'+lighting(pieces)+pieces+'</svg>'
         ET.fromstring(svg)
         self.assets[slug]=svg
-        img=f'<img src="./assets/{slug}.svg?v=2" width="{width}" alt="{esc(alt)}">'
+        img=f'<img src="{self.source(slug)}" width="{width}" alt="{esc(alt)}">'
         if small:
             sw,sh,sub=small
             self.art(slug+'-sm',sw,sh,sub,alt)
-            img=f'<picture><source media="{NARROW}" srcset="./assets/{slug}-sm.svg?v=2">'+img+'</picture>'
+            img=f'<picture><source media="{NARROW}" srcset="{self.source(slug+"-sm")}">'+img+'</picture>'
         if href:
             link=addr(href)
             img=f'<a href="{link}">{img}</a>'
@@ -160,22 +167,25 @@ class Site:
         reduce='(prefers-reduced-motion: reduce)'
         narrow_reduce=', '.join(reduce+' and '+query for query in NARROW.split(', '))
         self.md.append('<p align="center"><picture>'
-                       f'<source media="{narrow_reduce}" srcset="./assets/overview-mobile-still.svg?v=2">'
-                       f'<source media="{reduce}" srcset="./assets/overview-still.svg?v=2">'
-                       f'<source media="{NARROW}" srcset="./assets/overview-mobile.svg?v=2">'
+                       f'<source media="{narrow_reduce}" srcset="{self.source("overview-mobile-still")}">'
+                       f'<source media="{reduce}" srcset="{self.source("overview-still")}">'
+                       f'<source media="{NARROW}" srcset="{self.source("overview-mobile")}">'
                        +hero+'</picture></p>')
-        self.md.append(' · '.join('['+label+']('+url+')' for label,url,_ in QUICK))
+        released=d.get("last_two_release",False)
+        self.md.append(' · '.join('['+label+']('+url+')' for label,url in quick_links(released)))
         repo_url=BASE+'?tab=repositories'
         self.md.append('### 精选项目')
-        short=['Agent 运行轨迹对比','中文 Markdown 检查','多文档金额与日期核对','本地中英语音同传','骑手驿站与路线规划','校园建模与航拍动画']
         projects=[]
-        for detail, caption in zip(PROJECTS,short,strict=True):
-            n,_,copy,*tags=detail
-            projects.append(self.art('project-'+n.lower(),TILE_WIDTH,202,project(detail),
-                                     f"{n} · {copy} {' / '.join(tags)}",BASE+'/'+n,'49%',
-                                     (COMPACT,189,project(detail,caption))))
+        for name in d.get("featured", DEFAULT_PINS):
+            _,_,copy,*tags=PROJECTS[name]
+            alt=f"{name} · {copy} {' / '.join(tags)}"
+            projects.append(self.art('project-'+name.lower(),TILE_WIDTH,202,project(name),
+                                     alt,BASE+'/'+name,'49%',
+                                     (COMPACT,189,project(name,mobile=True))))
         self.grid([projects[i:i+2] for i in range(0,len(projects),2)])
 
+        if not released:
+            self.md.append('Last Two 可[从源码运行]('+BASE+'/Last-Two#open-it)，便携版尚未发布。')
         labels=[('new','新建项目'),('release','版本发布')]
         headings=[self.art('label-'+code,TILE_WIDTH,48,titlebar(label),label,
                            width='49%',small=(COMPACT,41,titlebar(label,True))) for code,label in labels]

@@ -14,19 +14,39 @@ BIO = (
     "软件工程专业在读，专注于 AI 应用开发、智能体工作流与自动化工具。",
     "热衷于将实际需求转化为可运行、可验证、可持续维护的软件产品。",
 )
-PROJECTS = [
-    ("TraceGuard", "flow", "对比两版 Agent 运行记录，找出首次偏离预期的操作。", "Python", "轨迹评测", "回归测试"),
-    ("moonprose", "type", "检查中文 Markdown 排版，支持只检查 PR 改动行。", "MoonBit", "CLI", "GitHub Actions"),
-    ("tongju", "files", "比对 Word 与 Excel 的日期、人数和金额，定位原文。", "Python", "文档核对", "本地模型"),
-    ("JDXZX-SimulAgent", "audio", "将中文演讲逐段译成英文，支持语音合成和片段回听。", "Python", "Sherpa-ONNX", "Qwen2.5", "Piper"),
-    ("rider-rest-stop", "route", "比较驿站绕行和停留时间，估算剩余的配送时间。", "TypeScript", "React", "高德地图", "OCR"),
-    ("Campus-Reborn", "box", "用 Blender 搭建校园，沿规划路线生成连续航拍镜头。", "Python", "Blender", "3D 动画"),
-]
-QUICK = [
-    ("TOON 在线转换", "https://waysyou.github.io/toon4/", "code"),
-    ("骑手路线预览", BASE+"/rider-rest-stop/blob/main/docs/overview.png", "map"),
-    ("校园分镜", BASE+"/Campus-Reborn/blob/main/media/contact.jpg", "film")
-]
+# Keep long and compact copy together, even if the pins are rearranged.
+# The first six are also the fallback when GitHub returns an incomplete selection.
+PROJECTS = {
+    "codex-console": ("terminal", "多智能体开发与验收", "分派编码任务，独立复核改动，在本机运行验收测试。", "JavaScript", "MCP", "Codex", "Antigravity"),
+    "Last-Two": ("draft", "英雄联盟禁选推演", "推演决胜局的禁选组合，找出最值得加练的中野搭配。", "TypeScript", "Python", "英雄联盟 BP"),
+    "TraceGuard": ("flow", "Agent 运行轨迹对比", "对比两版 Agent 运行记录，找出首次偏离预期的操作。", "Python", "轨迹评测", "回归测试"),
+    "moonprose": ("type", "中文 Markdown 检查", "检查中文 Markdown 排版，支持只检查 PR 改动行。", "MoonBit", "CLI", "GitHub Actions"),
+    "JDXZX-SimulAgent": ("audio", "本地中英语音同传", "将中文演讲逐段译成英文，支持语音合成和片段回听。", "Python", "Sherpa-ONNX", "Qwen2.5", "Piper"),
+    "rider-rest-stop": ("route", "骑手驿站与路线规划", "比较驿站绕行和停留时间，估算剩余的配送时间。", "TypeScript", "React", "高德地图", "OCR"),
+    "tongju": ("files", "多文档金额与日期核对", "比对 Word 与 Excel 的日期、人数和金额，定位原文。", "Python", "文档核对", "本地模型"),
+    "Campus-Reborn": ("box", "校园建模与航拍动画", "用 Blender 搭建校园，沿规划路线生成连续航拍镜头。", "Python", "Blender", "3D 动画"),
+}
+DEFAULT_PINS = tuple(PROJECTS)[:6]
+
+
+def featured(user):
+    """Follow the order of six known, public Waysyou pins. Never import arbitrary Markdown."""
+    nodes = (user.get("pinnedItems") or {}).get("nodes") or []
+    by_owner = {f"{USER}/{name}": name for name in PROJECTS}
+    pins = [by_owner.get(node.get("nameWithOwner")) for node in nodes if node]
+    if len(pins) == len(set(pins)) == 6 and None not in pins:
+        return tuple(pins)
+    return DEFAULT_PINS
+
+
+def quick_links(last_two_release):
+    console = ("控制台下载", BASE+"/codex-console/releases/latest")
+    case = ("Last Two 复盘", BASE+"/Last-Two/blob/main/docs/CASE_STUDY.md")
+    if last_two_release:
+        case = ("Last Two 最新版", BASE+"/Last-Two/releases/latest")
+    return [console, case, ("TOON 转换", "https://waysyou.github.io/toon4/")]
+
+
 PULLS = [
     ("Minecraft-Desktop-Pet", 14, "新增可选的 74 键立体机械键盘样式", "https://github.com/DLmember/Minecraft-Desktop-Pet/pull/14"),
     ("privateer-sdk", 415, "校正文档中的 Go 版本要求，与 go.mod 对齐", "https://github.com/privateerproj/privateer-sdk/pull/415")
@@ -41,6 +61,8 @@ MUTED = "#667387"
 ACC = "#6d5dfc"
 EMPTY = "#e3e8ef"
 ICONS = {
+    "terminal":"M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9l3 3-3 3M13 15h4",
+    "draft":"M4 3h5v5H4zM15 16h5v5h-5zM15 5h6m-3-3v6M3 19l5-5m-5 0 5 5M10 14l4-4",
     "arrow":"M6 18 18 6 M7 6h11v11",
     "flow":"M6 8v8M18 8v8M6 11c0 4 12-2 12 4 M6 2.3a2.8 2.8 0 1 0 .01 0M6 16a2.8 2.8 0 1 0 .01 0M18 2.3a2.8 2.8 0 1 0 .01 0M18 16a2.8 2.8 0 1 0 .01 0",
     "type":"M3 5V3.5h13V5M9.5 4v13M6.5 17h6M3 21h14M15 15l3.8 3.8L22 15M18.7 9v9",
@@ -88,16 +110,20 @@ def collect(user):
     own = [r for r in repos if not r["isFork"] and not r["isArchived"] and r["name"].lower()!=USER.lower()]
     news = sorted(own,key=lambda r:r["createdAt"],reverse=True)[:3]
     rel = []
+    last_two_release = False
     for r in own:
         a = r["latestRelease"]
         if a and a["publishedAt"] and not a["isDraft"] and not a["isPrerelease"]:
+            if r["name"] == "Last-Two":
+                last_two_release = True
             rel.append((a["publishedAt"],r["name"],a["tagName"],a["url"]))
     rel = sorted(rel,reverse=True)[:3]
     cc = user["contributionsCollection"]["contributionCalendar"]
     days = [[(d["date"],int(d["contributionCount"])) for d in w["contributionDays"]] for w in cc["weeks"]]
     if not days or sum(n for w in days for _,n in w)!=cc["totalContributions"]:
         raise ValueError("Contribution count mismatch")
-    return dict(count=len(repos),stars=sum(r["stargazerCount"] for r in repos),
+    return dict(featured=featured(user), last_two_release=last_two_release,
+                count=len(repos),stars=sum(r["stargazerCount"] for r in repos),
                 forks=sum(r["forkCount"] for r in repos),weeks=days,
                 total=cc["totalContributions"],today=days[-1][-1][0],
                 new=[(r["name"],r["createdAt"][:10],r["url"]) for r in news],rel=rel)

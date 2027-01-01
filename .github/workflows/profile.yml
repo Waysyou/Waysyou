@@ -2,8 +2,15 @@ name: Refresh profile
 
 on:
   schedule:
-    - cron: '23 0,6,12,18 * * *'
+    # Stagger checks away from the top of the hour. GitHub may queue or skip a tick.
+    - cron: '13,43 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - 'profile/**'
+      - .github/workflows/profile.yml
 
 permissions:
   contents: write
@@ -14,29 +21,42 @@ concurrency:
 
 jobs:
   update:
-    if: github.repository == 'Waysyou/Waysyou' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: >-
+      github.repository == 'Waysyou/Waysyou' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name != 'push' || github.actor != 'github-actions[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Verify layout and refresh public data
+        with:
+          # A run that waited in the queue must start from the newest profile.
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Test profile generator
+        run: python3 -B profile/checks.py
+      - name: Refresh public data
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -B profile/checks.py
           for attempt in 1 2 3; do
-            if python3 -B profile/build.py; then exit 0; fi
+            if python3 -B profile/build.py; then
+              break
+            fi
+            if (( attempt == 3 )); then
+              exit 1
+            fi
             sleep "$((attempt * 5))"
           done
-          exit 1
       - name: Publish changed files only
+        shell: bash
         run: |
           git add -- README.md assets
           if git diff --cached --quiet; then
-            echo "Profile is up to date."
-            exit 0
+            printf '%s\n' 'Profile is up to date.'
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "chore: refresh GitHub profile activity and releases"
+            git push origin "HEAD:${GITHUB_REF}"
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "chore: refresh GitHub profile activity and releases"
-          git push origin "HEAD:${GITHUB_REF}"
